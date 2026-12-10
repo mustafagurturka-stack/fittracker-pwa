@@ -1440,10 +1440,14 @@ function renderSettings() {
     startWeightEl.textContent = Number.isFinite(Number(startWeight)) ? `${trNum(startWeight)} kg` : '— kg';
   }
   if (currentWeightEl) {
-    currentWeightEl.textContent = lastMeasurement?.weight ? `${trNum(lastMeasurement.weight)} kg` : '— kg';
+    const startW = Number(state.startWeight) || DEFAULT_START_WEIGHT;
+    currentWeightEl.textContent = lastMeasurement?.weight ? `${trNum(lastMeasurement.weight)} kg` : `${trNum(startW)} kg (başlangıç)`;
   }
   if (currentWaistEl) {
-    currentWaistEl.textContent = lastWaistMeasurement?.waist ? `${trNum(lastWaistMeasurement.waist)} cm` : 'Ayda bir';
+    const startWaistValue = parseWaist(state.startWaist);
+    currentWaistEl.textContent = lastWaistMeasurement?.waist
+      ? `${trNum(lastWaistMeasurement.waist)} cm`
+      : startWaistValue ? `${trNum(startWaistValue)} cm (başlangıç)` : `${WAIST_EVERY_WEEKS} haftada bir`;
   }
   if (firstGoalEl) firstGoalEl.textContent = firstGoal ? `${trNum(firstGoal)} kg` : 'Belirlenmedi';
   if (finalGoalEl) finalGoalEl.textContent = finalGoal ? `${trNum(finalGoal)} kg` : 'Belirlenmedi';
@@ -1906,8 +1910,13 @@ function renderWeightSummary() {
   if (!el) return;
   const weight = getWeightProgress();
   const waist = getWaistProgress();
-  if (!weight) {
-    el.innerHTML = '';
+  const startWaist = parseWaist(state.startWaist);
+  if (!weight || !getSortedMeasurements().length) {
+    // Dönemin ilk tartısından önce: başlangıç değerleri, 0 kg / 0 cm değil.
+    el.innerHTML = `
+    <div class="card mini"><span class="label">Başlangıç</span><strong>${trNum(Number(state.startWeight) || DEFAULT_START_WEIGHT)} kg</strong></div>
+    <div class="card mini"><span class="label">İlk tartı</span><strong>${formatDayMonth(getSuggestedMeasureDate())}</strong></div>
+    <div class="card mini"><span class="label">Bel</span><strong>${startWaist ? `${trNum(startWaist)} cm` : '—'}</strong></div>`;
     return;
   }
   const lostClass = weight.lost > 0 ? 'good-text' : weight.lost < 0 ? 'bad-text' : '';
@@ -1915,7 +1924,7 @@ function renderWeightSummary() {
   el.innerHTML = `
     <div class="card mini"><span class="label">Son</span><strong>${trNum(weight.last.weight)} kg</strong></div>
     <div class="card mini"><span class="label">Toplam</span><strong class="${lostClass}">${signedTr(-weight.lost)} kg</strong></div>
-    <div class="card mini"><span class="label">Bel</span><strong class="${waistClass}">${waist ? `${signedTr(waist.diff)} cm` : '—'}</strong></div>`;
+    <div class="card mini"><span class="label">Bel</span><strong class="${waistClass}">${waist && waist.diff !== 0 ? `${signedTr(waist.diff)} cm` : startWaist ? `${trNum(waist?.last?.waist ?? startWaist)} cm` : '—'}</strong></div>`;
 }
 
 function renderWeightList() {
@@ -2050,7 +2059,9 @@ function renderWeightChart() {
   const data = getMeasurementSummaryData().filter(item => Number.isFinite(Number(item.weight)));
   const weight = getWeightProgress();
   if (data.length < 2 || !weight) {
-    el.innerHTML = '<p class="empty">Grafik için en az iki ölçüm gerekiyor.</p>';
+    el.innerHTML = getSortedMeasurements().length
+      ? `<p class="empty">Grafik ikinci tartıdan sonra çizilir. Sıradaki tartı: ${formatDayMonth(getSuggestedMeasureDate())} ${WEEKLY_MEASURE_DAY_NAME}.</p>`
+      : `<p class="empty">Başlangıç ${trNum(Number(state.startWeight) || DEFAULT_START_WEIGHT)} kg. İlk tartı ${formatDayMonth(getSuggestedMeasureDate())} ${WEEKLY_MEASURE_DAY_NAME}; grafik ondan sonra çizilir.</p>`;
     return;
   }
 
@@ -2214,6 +2225,7 @@ function renderProgressTable() {
   const el = document.getElementById('progressTable');
   if (!el) return;
   const data = getWeeklyProgressData().sort((a, b) => b.start.localeCompare(a.start));
+  el.hidden = !data.length; // boş kart ince bir şerit olarak görünüyordu
   if (!data.length) {
     el.innerHTML = '';
     return;

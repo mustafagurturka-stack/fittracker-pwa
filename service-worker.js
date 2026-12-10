@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'fittracker-pro-';
-const CACHE_NAME = 'fittracker-pro-canli-20261210-2';
-const BUILD_ASSETS = /*__BUILD_ASSETS__*/ ['/styles/main.css?v=302.1-persembe','/scripts/vendor/supabase-2.112.3.js','/scripts/app.js?v=302.1-persembe','/manifest.json?v=277.8','/icons/icon-192.png?v=230','/icons/icon-512.png?v=230','/icons/icon.svg?v=230','/fonts/dm-sans-latin-wght-normal.woff2','/fonts/dm-sans-latin-ext-wght-normal.woff2'];
+const CACHE_NAME = 'fittracker-pro-canli-20261210-3';
+const BUILD_ASSETS = /*__BUILD_ASSETS__*/ ['/styles/main.css?v=302.2-persembe','/scripts/vendor/supabase-2.112.3.js','/scripts/app.js?v=302.2-persembe','/manifest.json?v=277.8','/icons/icon-192.png?v=230','/icons/icon-512.png?v=230','/icons/icon.svg?v=230','/fonts/dm-sans-latin-wght-normal.woff2','/fonts/dm-sans-latin-ext-wght-normal.woff2'];
 const SHELL = ['/index.html', ...BUILD_ASSETS];
 // CacheStorage is optional: its failures must never reject a page navigation.
 function cacheAttempt(task, ms = 700) {
