@@ -21,7 +21,7 @@
   <title>FitTracker Pro</title>
 
   <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/styles/main.css?v=302.0-persembe" />
+  <link rel="stylesheet" href="/styles/main.css?v=302.1-persembe" />
 </head>
 <body>
 <section id="startup-shell" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:99999;min-height:100dvh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#f6f7f8;color:#243444;font:16px system-ui,sans-serif">
@@ -133,7 +133,7 @@
       </div>
 
       <div class="card form" role="group" aria-label="Uyku ekle" data-entry-form="sleep" hidden>
-        <label>Gece<input type="date" id="sleepDateInput" /></label>
+        <label>Gece<input type="date" id="sleepDateInput" min="2026-12-10" /></label>
         <div class="quick-picks" role="group" aria-label="Hızlı uyku seçimi">
           <button type="button" data-sleep-hours="6.5">6,5</button>
           <button type="button" data-sleep-hours="7">7</button>
@@ -274,7 +274,7 @@
 </div>
 
   <script src="/scripts/vendor/supabase-2.112.3.js" defer></script>
-  <script src="/scripts/app.js?v=302.0-persembe" defer></script>
+  <script src="/scripts/app.js?v=302.1-persembe" defer></script>
 </body>
 </html>
 

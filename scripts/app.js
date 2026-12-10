@@ -26,7 +26,7 @@ const FIRST_REPORT_END = shiftIsoDate(FIRST_MEASURE_DATE, -1);
 const WEEKLY_MEASURE_DAY = 4; // 0 Pazar … 4 Perşembe
 const WEEKLY_MEASURE_DAY_NAME = 'Perşembe';
 const WAIST_EVERY_WEEKS = 3; // bel ölçümü 3 haftada bir (başlangıçta alındı)
-const DEFAULT_PAST_JOURNEY = { from: 120, to: 89 };
+const DEFAULT_PAST_JOURNEY = { from: 120, to: 89, when: '1,5 yıl önce' };
 const DEFAULT_START_WEIGHT = 105;
 const WORKOUT_TARGET = 180;
 const VERIFIED_WEEK_TOTALS = {};
@@ -1652,7 +1652,8 @@ function getTodayFocus() {
   }
   const yesterday = shiftIsoDate(t, -1);
   const hasSleep = (state.sleep || []).some(item => item.date === yesterday || item.date === t);
-  if (!hasSleep) {
+  // Dönemin ilk günü dün gece dönem dışında: uyku sorulmaz (bu gece 1. haftaya girer).
+  if (!hasSleep && yesterday >= START_DATE) {
     return { kind: 'sleep', eyebrow: 'Bugünün odağı', title: 'Dün geceki uykunu gir', sub: 'Tek dokunuş: 7 · 7,5 · 8 saat', panel: 2, tab: 'sleep' };
   }
   const week = getWeekRange(t);
@@ -1703,7 +1704,8 @@ function renderHero() {
 function getPastJourney() {
   const saved = state.preferences?.pastJourney;
   const from = Number(saved?.from), to = Number(saved?.to);
-  return Number.isFinite(from) && Number.isFinite(to) && from > to ? { from, to } : { ...DEFAULT_PAST_JOURNEY };
+  const when = typeof saved?.when === 'string' && saved.when.trim() ? saved.when.trim().slice(0, 40) : DEFAULT_PAST_JOURNEY.when;
+  return Number.isFinite(from) && Number.isFinite(to) && from > to ? { from, to, when } : { ...DEFAULT_PAST_JOURNEY };
 }
 
 // Vitrin: önceki başarı + yeni dönemin başlangıcı. Her açılışta Özet'in en üstünde.
@@ -1724,7 +1726,7 @@ function renderShowcase() {
   el.innerHTML = `
     <section class="showcase" aria-label="Vitrin: önceki başarın ve yeni dönem">
       <div class="showcase-top">
-        <span class="showcase-eyebrow">${icon('trophy', 16)} Önceki başarın</span>
+        <span class="showcase-eyebrow">${icon('trophy', 16)} Önceki başarın${past.when ? ` · ${escapeHtml(past.when)}` : ''}</span>
         <span class="showcase-badge">−${formatDecimal(lost)} kg</span>
       </div>
       <div class="showcase-journey" aria-label="${formatDecimal(past.from)} kilodan ${formatDecimal(past.to)} kiloya">
@@ -3797,7 +3799,12 @@ function bindUiEvents() {
 
   // Uyku her sabah bir önceki gecenin tarihiyle girilir.
   const sleepDateInput = document.getElementById('sleepDateInput');
-  if (sleepDateInput) sleepDateInput.value = shiftIsoDate(today(), -1);
+  // Dönemin ilk günü "dün gece" dönem dışında kalır; o gün bu geceyi öner.
+  if (sleepDateInput) {
+    const lastNight = shiftIsoDate(today(), -1);
+    sleepDateInput.min = START_DATE;
+    sleepDateInput.value = lastNight < START_DATE ? START_DATE : lastNight;
+  }
 
   const workoutDateInput = document.getElementById('workoutDateInput');
   if (workoutDateInput) workoutDateInput.value = today();

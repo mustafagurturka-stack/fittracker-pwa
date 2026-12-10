@@ -63,9 +63,24 @@ test('önceki dönemin kayıtları ve atlamaları hesaba girmez', () => {
 
 test('vitrin: varsayılan 120 → 89, profilde kayıtlı değer öncelikli', () => {
   const run = app();
-  assert.equal(run('JSON.stringify(getPastJourney())'), JSON.stringify({ from: 120, to: 89 }));
+  assert.equal(run('JSON.stringify(getPastJourney())'), JSON.stringify({ from: 120, to: 89, when: '1,5 yıl önce' }));
   run(`state.preferences.pastJourney = { from: 118, to: 90 }`);
-  assert.equal(run('JSON.stringify(getPastJourney())'), JSON.stringify({ from: 118, to: 90 }));
+  assert.equal(run('JSON.stringify(getPastJourney())'), JSON.stringify({ from: 118, to: 90, when: '1,5 yıl önce' }));
   run(`state.preferences.pastJourney = { from: 'x', to: 89 }`);
   assert.equal(run('getPastJourney().from'), 120);
+});
+
+test('uyku: 10 Aralık gecesi ile 16 Aralık gecesi 1. haftada, 17 Aralık gecesi 2. haftada', () => {
+  const run = app();
+  run(`state.sleep = ['2026-12-09','2026-12-10','2026-12-13','2026-12-16','2026-12-17'].map((d, i) => ({ id: 's' + i, date: d, hours: 7 }));`);
+  const weeks = JSON.parse(run('JSON.stringify(getWeeklyProgressData().map(w => [w.start, w.end, w.sleep]))'));
+  assert.deepEqual(weeks, [['2026-12-10', '2026-12-16', 21], ['2026-12-17', '2026-12-23', 7]]);
+});
+
+test('dönemin ilk günü "dün geceki uyku" sorulmaz', () => {
+  const run = app();
+  run(`today = () => '2026-12-10'; state.measurements = []; state.sleep = [];`);
+  assert.notEqual(run('getTodayFocus().kind'), 'sleep');
+  run(`today = () => '2026-12-11';`);
+  assert.equal(run('getTodayFocus().kind'), 'sleep');
 });
