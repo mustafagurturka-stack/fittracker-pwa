@@ -18,10 +18,15 @@ console.log('Supabase hazır:', db);
 const PANELS = ['pHome', 'pWeight', 'pDaily', 'pProgress', 'pSettings'];
 const BN_IDS = ['bn0', 'bn1', 'bn2', 'bn3', 'bn4'];
 const STORAGE_KEY = 'ft_state_v3';
-const START_DATE = '2026-08-02';
-const FIRST_MEASURE_DATE = '2026-08-09';
+// Yeni dönem: 10 Aralık 2026 Perşembe, 105 kg / 115 cm. Haftalar Perşembe'den Perşembe'ye.
+// Önceki dönemin kayıtları yedeklendi (backup.fit_*_20261210); bu tarihten önceki her şey dışarıda kalır.
+const START_DATE = '2026-12-10';
+const FIRST_MEASURE_DATE = '2026-12-17';
 const FIRST_REPORT_END = shiftIsoDate(FIRST_MEASURE_DATE, -1);
-const WEEKLY_MEASURE_DAY = 0;
+const WEEKLY_MEASURE_DAY = 4; // 0 Pazar … 4 Perşembe
+const WEEKLY_MEASURE_DAY_NAME = 'Perşembe';
+const WAIST_EVERY_WEEKS = 3; // bel ölçümü 3 haftada bir (başlangıçta alındı)
+const DEFAULT_PAST_JOURNEY = { from: 120, to: 89 };
 const DEFAULT_START_WEIGHT = 105;
 const WORKOUT_TARGET = 180;
 const VERIFIED_WEEK_TOTALS = {};
@@ -787,7 +792,7 @@ function getMeasurementSummaryData() {
 
 function getSkippedMeasurements() {
   return (Array.isArray(state.skippedMeasurements) ? state.skippedMeasurements : [])
-    .filter(item => item?.date)
+    .filter(item => item?.date && item.date >= FIRST_MEASURE_DATE)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -807,9 +812,24 @@ function getMeasurementSequenceNumber(date) {
   return dates.size + 1;
 }
 
+// Başlangıçtan bu yana kaçıncı hafta (tartı günü ±3 gün aynı haftaya yuvarlanır).
+function getProgramWeekIndex(date) {
+  const a = parseIsoDateParts(START_DATE);
+  const b = parseIsoDateParts(date || getSuggestedMeasureDate());
+  if (!a || !b) return 0;
+  const days = (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86400000;
+  return Math.round(days / 7);
+}
+
 function shouldTrackWaist(date) {
-  const sequence = getMeasurementSequenceNumber(date);
-  return sequence === 1 || sequence % 4 === 0;
+  const week = getProgramWeekIndex(date);
+  return week > 0 && week % WAIST_EVERY_WEEKS === 0;
+}
+
+function getNextWaistDate(date) {
+  const week = getProgramWeekIndex(date);
+  const nextWeek = (Math.floor(week / WAIST_EVERY_WEEKS) + 1) * WAIST_EVERY_WEEKS;
+  return shiftIsoDate(START_DATE, nextWeek * 7);
 }
 
 function updateWaistHint() {
@@ -830,13 +850,10 @@ function updateWaistHint() {
   const waistField = document.getElementById('waistField');
   if (waistField) waistField.hidden = !required;
 
-  let nextWaist = sequence + 1;
-  while (nextWaist % 4 !== 0) nextWaist += 1;
+  const week = getProgramWeekIndex(date);
   hint.textContent = required
-    ? sequence === 1
-      ? 'Başlangıç tartısı: bel ölçümünü de ekle.'
-      : `${sequence}. tartı: bu hafta bel ölçümü de var.`
-    : `${sequence}. tartı: sadece kilo yeter. Sıradaki bel ölçümü ${nextWaist}. tartıda.`;
+    ? `${week}. hafta tartısı: bu hafta bel ölçümü de var (${WAIST_EVERY_WEEKS} haftada bir).`
+    : `${week}. hafta tartısı: sadece kilo yeter. Sıradaki bel ölçümü ${formatDate(getNextWaistDate(date))}.`;
 
   if (existing) {
     hint.textContent = `${formatDate(date)} tarihinde kayıt var. Kaydedersen bu ölçüm güncellenir.`;
@@ -972,6 +989,7 @@ function stateLoad() {
       preferences: {
         measureReminder: savedState.preferences?.measureReminder ?? true,
         dailyReminder: savedState.preferences?.dailyReminder ?? false,
+        pastJourney: savedState.preferences?.pastJourney ?? null,
       },
       achievementState: {
         seen: Array.isArray(savedState.achievementState?.seen) ? savedState.achievementState.seen : [],
@@ -1229,15 +1247,16 @@ function getWeekRange(dateValue) {
     };
   }
 
-  const sunday = new Date(date);
-  sunday.setDate(date.getDate() - date.getDay());
+  // Hafta, tartı günüyle (Perşembe) açılır ve ertesi Çarşamba kapanır.
+  const weekStart = new Date(date);
+  weekStart.setDate(date.getDate() - ((date.getDay() - WEEKLY_MEASURE_DAY + 7) % 7));
 
-  const saturday = new Date(sunday);
-  saturday.setDate(sunday.getDate() + 6);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
 
   return {
-    start: toLocalIsoDate(sunday),
-    end: toLocalIsoDate(saturday),
+    start: toLocalIsoDate(weekStart),
+    end: toLocalIsoDate(weekEnd),
   };
 }
 
@@ -1653,6 +1672,7 @@ function getTodayFocus() {
 }
 
 const ICONS = {
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>',
   scale: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0M12 12l1.5-2"/>',
   moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/>',
   dumbbell: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
@@ -1680,7 +1700,69 @@ function renderHero() {
   if (nameEl) nameEl.textContent = String(state.name || 'Sporcu').split(' ')[0];
 }
 
+function getPastJourney() {
+  const saved = state.preferences?.pastJourney;
+  const from = Number(saved?.from), to = Number(saved?.to);
+  return Number.isFinite(from) && Number.isFinite(to) && from > to ? { from, to } : { ...DEFAULT_PAST_JOURNEY };
+}
+
+// Vitrin: önceki başarı + yeni dönemin başlangıcı. Her açılışta Özet'in en üstünde.
+function formatDayMonth(iso) {
+  const parts = parseIsoDateParts(iso);
+  return parts ? new Date(parts.year, parts.month - 1, parts.day).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : '';
+}
+
+function renderShowcase() {
+  const el = document.getElementById('dashShowcase');
+  if (!el) return;
+  const past = getPastJourney();
+  const lost = Math.round((past.from - past.to) * 10) / 10;
+  const startWeight = Number(state.startWeight) || DEFAULT_START_WEIGHT;
+  const startWaist = parseWaist(state.startWaist);
+  const nextMeasure = getSuggestedMeasureDate();
+  const pct = Math.max(0, Math.min(1, (past.from - startWeight) / (past.from - past.to)));
+  el.innerHTML = `
+    <section class="showcase" aria-label="Vitrin: önceki başarın ve yeni dönem">
+      <div class="showcase-top">
+        <span class="showcase-eyebrow">${icon('trophy', 16)} Önceki başarın</span>
+        <span class="showcase-badge">−${formatDecimal(lost)} kg</span>
+      </div>
+      <div class="showcase-journey" aria-label="${formatDecimal(past.from)} kilodan ${formatDecimal(past.to)} kiloya">
+        <span class="showcase-num">${formatDecimal(past.from)}</span>
+        <span class="showcase-arrow" aria-hidden="true"><span></span></span>
+        <span class="showcase-num is-goal">${formatDecimal(past.to)}<small>kg</small></span>
+      </div>
+      <p class="showcase-line">Bunu bir kez yaptın. Aynı disiplinle yeniden.</p>
+      <div class="showcase-track" aria-hidden="true"><span class="showcase-from">${formatDecimal(past.from)}</span><span class="showcase-bar"><span class="showcase-dot" style="left:${(pct * 100).toFixed(1)}%"><em>Bugün ${formatDecimal(startWeight)}</em></span></span><span class="showcase-to">${formatDecimal(past.to)}</span></div>
+      <div class="showcase-now">
+        <div><span>Yeni dönem</span><strong>${formatDayMonth(START_DATE)}</strong></div>
+        <div><span>Başlangıç</span><strong>${formatDecimal(startWeight)} kg${startWaist ? `<br>${formatDecimal(startWaist)} cm bel` : ''}</strong></div>
+        <div><span>Sıradaki tartı</span><strong>${formatDayMonth(nextMeasure)} ${WEEKLY_MEASURE_DAY_NAME}</strong></div>
+      </div>
+    </section>`;
+}
+
+// Yeni dönemin ilk açılışında bir kez: vitrin büyük, altında başlangıç.
+const PERIOD_INTRO_KEY = `ft_period_intro_seen_${START_DATE}`;
+function maybeShowPeriodIntro() {
+  if (typeof document === 'undefined' || !state.onboarded || document.getElementById('periodIntro')) return;
+  try { if (localStorage.getItem(PERIOD_INTRO_KEY)) return; } catch { return; }
+  renderShowcase();
+  const card = document.getElementById('dashShowcase')?.innerHTML || '';
+  const wrap = document.createElement('div');
+  wrap.id = 'periodIntro'; wrap.className = 'period-intro';
+  wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Yeni dönem');
+  wrap.innerHTML = `<div class="period-intro-card">${card.replace('<div class="showcase-now">', '<h2>Şimdi yeni dönem</h2><div class="showcase-now">')}<div class="period-intro-actions"><button type="button" class="btn" id="periodIntroStart">Başlayalım</button></div></div>`;
+  const close = () => { try { localStorage.setItem(PERIOD_INTRO_KEY, '1'); } catch { /* yok say */ } wrap.remove(); };
+  wrap.querySelector('#periodIntroStart').addEventListener('click', close);
+  wrap.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  wrap.tabIndex = -1;
+  document.body.appendChild(wrap);
+  wrap.focus({ preventScroll: true });
+}
+
 function renderDashboard() {
+  renderShowcase();
   const focusEl = document.getElementById('dashFocus');
   const goalEl = document.getElementById('dashGoal');
   const highlightsEl = document.getElementById('dashHighlights');
@@ -2250,6 +2332,7 @@ function renderAll() {
     syncMeasureFormDate,
     applyTheme,
     clearInitialLoadingStatus,
+    maybeShowPeriodIntro,
   ].forEach(renderFn => {
     try {
       renderFn();
@@ -2272,6 +2355,7 @@ function getProfileCloudPayload() {
     preferences: {
       measureReminder: state.preferences?.measureReminder ?? true,
       dailyReminder: state.preferences?.dailyReminder ?? false,
+      pastJourney: getPastJourney(),
       // Atlanan tartılar da profille senkronlanır; web ve PWA aynı "sıradaki tartı"yı görür.
       skippedMeasurements: getSkippedMeasurements().map(item => ({ date: item.date, reason: item.reason || '' })),
       workoutCatalog: state.workoutCatalog || null,
@@ -2326,6 +2410,7 @@ async function loadProfileFromSupabase() {
     state.preferences = {
       measureReminder: data.preferences.measureReminder ?? true,
       dailyReminder: data.preferences.dailyReminder ?? false,
+      pastJourney: data.preferences.pastJourney && typeof data.preferences.pastJourney === 'object' ? data.preferences.pastJourney : state.preferences?.pastJourney,
     };
     if (!localHasPendingProfile && data.preferences.workoutCatalog && typeof data.preferences.workoutCatalog === 'object') {
       state.workoutCatalog = data.preferences.workoutCatalog;
@@ -2864,14 +2949,14 @@ async function saveMeasurementFromForm() {
   }
 
   if (isWaistWeek && waist === null) {
-    alert(getMeasurementSequenceNumber(date) === 1
-      ? 'Başlangıç tartısında bel ölçümünü de ekle.'
-      : 'Bu 4. tartı günü. Lütfen bel ölçümünü de ekle.');
+    alert(`Bu hafta bel ölçümü haftası (${WAIST_EVERY_WEEKS} haftada bir). Lütfen bel ölçümünü de ekle.`);
     return;
   }
 
-  if (new Date(date).getDay() !== WEEKLY_MEASURE_DAY) {
-    const ok = confirm('Ölçümler pazar günü alınacak şekilde planlandı. Yine de bu tarihe kayıt eklemek ister misin?');
+  const measureParts = parseIsoDateParts(date);
+  const measureDay = measureParts ? new Date(measureParts.year, measureParts.month - 1, measureParts.day).getDay() : WEEKLY_MEASURE_DAY;
+  if (measureDay !== WEEKLY_MEASURE_DAY) {
+    const ok = confirm(`Tartı ${WEEKLY_MEASURE_DAY_NAME.toLocaleLowerCase('tr-TR')} günü alınacak şekilde planlandı. Yine de bu tarihe kayıt eklemek ister misin?`);
     if (!ok) return;
   }
 

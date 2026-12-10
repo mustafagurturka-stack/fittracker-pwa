@@ -21,7 +21,7 @@
   <title>FitTracker Pro</title>
 
   <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/styles/main.css?v=301.2-canli" />
+  <link rel="stylesheet" href="/styles/main.css?v=302.0-persembe" />
 </head>
 <body>
 <section id="startup-shell" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:99999;min-height:100dvh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#f6f7f8;color:#243444;font:16px system-ui,sans-serif">
@@ -81,6 +81,7 @@
         <p class="eyebrow" id="heroDate">—</p>
         <h1>Merhaba <span id="heroName">Sporcu</span></h1>
       </div>
+      <div id="dashShowcase"></div>
       <div id="dashFocus"></div>
       <div class="dash-grid">
         <div id="dashGoal"></div>
@@ -104,7 +105,7 @@
       <div class="card form" role="group" aria-labelledby="measureTitle">
         <div class="card-head"><h2 id="measureTitle">Yeni ölçüm</h2></div>
         <div class="field-grid">
-          <label>Tarih<input type="date" id="measureDateInput" min="2026-08-09" /></label>
+          <label>Tarih<input type="date" id="measureDateInput" min="2026-12-17" /></label>
           <label>Kilo (kg)<input type="text" autocomplete="off" id="measureWeightInput" inputmode="decimal" placeholder="ör. 99,1" step="0.1" min="30" /></label>
           <label id="waistField">Bel (cm)<input type="text" autocomplete="off" id="measureWaistInput" inputmode="decimal" placeholder="cm" step="0.1" min="40" /></label>
         </div>
@@ -240,7 +241,7 @@
         <section class="card">
           <div class="card-head"><h2>Ayarlar</h2></div>
           <label class="toggle"><span><strong>Koyu tema</strong><small>Göz yormayan gece görünümü</small></span><input id="profileThemeToggle" type="checkbox" role="switch" /></label>
-          <label class="toggle"><span><strong>Pazar ölçüm hatırlatması</strong><small>Haftalık tartı için</small></span><input id="measureReminderToggle" type="checkbox" role="switch" /></label>
+          <label class="toggle"><span><strong>Perşembe tartı hatırlatması</strong><small>Haftalık tartı için</small></span><input id="measureReminderToggle" type="checkbox" role="switch" /></label>
           <label class="toggle"><span><strong>Günlük kayıt hatırlatması</strong><small>Uyku ve antrenman girişini unutma</small></span><input id="dailyReminderToggle" type="checkbox" role="switch" /></label>
         </section>
       </div>
@@ -273,7 +274,7 @@
 </div>
 
   <script src="/scripts/vendor/supabase-2.112.3.js" defer></script>
-  <script src="/scripts/app.js?v=301.1-canli" defer></script>
+  <script src="/scripts/app.js?v=302.0-persembe" defer></script>
 </body>
 </html>
 
