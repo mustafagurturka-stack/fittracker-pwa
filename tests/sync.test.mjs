@@ -92,7 +92,7 @@ function createDevice(cloud, name) {
   vm.runInContext(source, ctx, { filename: `app.js (${name})` });
   vm.runInContext(`
     renderAll = () => {}; setStatus = () => {}; setSyncDot = () => {}; renderSettings = () => {}; updateOnlineStatus = () => {};
-    state.userId = '${USER}'; state.onboarded = true; state.startDate = '2026-08-02';
+    state.userId = '${USER}'; state.onboarded = true; state.startDate = '2026-12-10';
   `, ctx);
   const run = code => vm.runInContext(code, ctx);
   return {
@@ -112,9 +112,9 @@ function createDevice(cloud, name) {
   };
 }
 
-const measurement = { user_id: USER, date: '2026-11-08', weight: 96.4, waist: null };
-const sleep = { user_id: USER, date: '2026-11-10', hours: 7.5 };
-const workout = { user_id: USER, date: '2026-11-11', type: 'Yürüyüş', duration: 45, note: 'Kategori: Kardiyo' };
+const measurement = { user_id: USER, date: '2026-12-17', weight: 96.4, waist: null };
+const sleep = { user_id: USER, date: '2026-12-14', hours: 7.5 };
+const workout = { user_id: USER, date: '2026-12-15', type: 'Yürüyüş', duration: 45, note: 'Kategori: Kardiyo' };
 
 test('bir cihazda silinen kayıt diğer cihazdan geri yüklenmez (ölçüm, uyku, antrenman, not)', async () => {
   const cloud = createCloud();
@@ -124,7 +124,7 @@ test('bir cihazda silinen kayıt diğer cihazdan geri yüklenmez (ölçüm, uyku
   web.run(`saveMeasurementLocally(${JSON.stringify(measurement)});
            saveSleepLocally(${JSON.stringify(sleep)});
            saveWorkoutLocally(${JSON.stringify(workout)});
-           saveNoteLocally({ user_id: '${USER}', date: '2026-11-11', text: 'diz ağrısı yok' });`);
+           saveNoteLocally({ user_id: '${USER}', date: '2026-12-15', text: 'diz ağrısı yok' });`);
   await web.sync();
   await pwa.sync();
   assert.equal(pwa.state.measurements.length, 1);
@@ -218,7 +218,7 @@ test('aynı gün iki cihazdan girilen ölçüm tek kayıt olur', async () => {
 test('eski sürümden kalan "local-…" kayıt bir kez ve kalıcı kimlikle gönderilir', async () => {
   const cloud = createCloud();
   const web = createDevice(cloud, 'web');
-  web.run(`state.workouts = [{ id: 'local-workout-1700000000000', date: '2026-11-12', type: 'Yürüyüş', duration: 30, note: '' }];
+  web.run(`state.workouts = [{ id: 'local-workout-1700000000000', date: '2026-12-16', type: 'Yürüyüş', duration: 30, note: '' }];
            state.syncMeta.pendingWorkouts = ['local-workout-1700000000000'];`);
   await web.sync();
   await web.sync();
@@ -251,12 +251,12 @@ test('atlanan tartı diğer cihaza gider; geri alma da senkronlanır', async () 
   pwa.run(`saveMeasurementLocally(${JSON.stringify(measurement)})`);
   await pwa.sync();
   // 15 Kas tartısını atla
-  pwa.run(`document.getElementById = id => id === 'measureDateInput' ? { value: '2026-11-15' } : null;`);
+  pwa.run(`document.getElementById = id => id === 'measureDateInput' ? { value: '2026-12-24' } : null;`);
   await pwa.run('skipMeasurementForSelectedDate()');
   await pwa.sync();
   await web.sync();
-  assert.equal(web.run('getSkippedMeasurements().map(s => s.date).join()'), '2026-11-15');
-  await web.run(`unskipMeasurement('2026-11-15')`);
+  assert.equal(web.run('getSkippedMeasurements().map(s => s.date).join()'), '2026-12-24');
+  await web.run(`unskipMeasurement('2026-12-24')`);
   await web.sync();
   await pwa.sync();
   assert.equal(pwa.run('getSkippedMeasurements().length'), 0);
@@ -266,8 +266,8 @@ test('eski sürümde yalnız cihazda kalan atlama bir kez buluta taşınır', as
   const cloud = createCloud();
   const pwa = createDevice(cloud, 'pwa');
   const web = createDevice(cloud, 'web');
-  cloud.tables.app_profiles.push({ user_id: USER, name: 'M', start_date: '2026-08-02', preferences: { measureReminder: true, dailyReminder: false } });
-  pwa.run(`state.skippedMeasurements = [{ date: '2026-11-15', reason: 'Seyahat' }];`);
+  cloud.tables.app_profiles.push({ user_id: USER, name: 'M', start_date: '2026-12-10', preferences: { measureReminder: true, dailyReminder: false } });
+  pwa.run(`state.skippedMeasurements = [{ date: '2026-12-24', reason: 'Seyahat' }];`);
   await pwa.sync(); // profil okunur, taşınması gerektiği anlaşılır
   await pwa.sync(); // gönderilir
   assert.equal(cloud.tables.app_profiles[0].preferences.skippedMeasurements.length, 1);
