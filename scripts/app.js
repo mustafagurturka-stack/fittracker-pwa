@@ -3967,11 +3967,32 @@ function bindUiEvents() {
   window.addEventListener('offline', updateOnlineStatus);
 
   if ('serviceWorker' in navigator) {
+    // Sayfa önbellekten açılır; yeni sürüm inince bir kez kendini yeniler.
+    // Önceden eski sürüm, uygulama tamamen kapatılıp açılana kadar görünmeye devam ediyordu.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloading = false;
+    const isEditing = () => {
+      const el = document.activeElement;
+      return Boolean(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value);
+    };
+    const reloadForUpdate = () => {
+      if (reloading || !hadController) return;
+      if (isEditing()) {
+        // Yazı yazılırken yenileme yok; uygulamadan çıkınca/dönünce yenilenir.
+        document.addEventListener('visibilitychange', () => { if (!reloading) { reloading = true; location.reload(); } }, { once: true });
+        return;
+      }
+      reloading = true;
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('/service-worker.js', { scope: '/' })
+        .register('/service-worker.js', { scope: '/', updateViaCache: 'none' })
         .then(reg => {
           console.log('[SW] Kayıtlı:', reg.scope);
+          // Uygulamaya her dönüşte yeni sürüm var mı bak.
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
         })
         .catch(err => console.warn('[SW] Kayıt hatası:', err));
     });
