@@ -18,13 +18,13 @@ console.log('Supabase hazır:', db);
 const PANELS = ['pHome', 'pWeight', 'pDaily', 'pProgress', 'pSettings'];
 const BN_IDS = ['bn0', 'bn1', 'bn2', 'bn3', 'bn4'];
 const STORAGE_KEY = 'ft_state_v3';
-// Yeni dönem: 10 Aralık 2026 Perşembe, 105 kg / 115 cm. Haftalar Perşembe'den Perşembe'ye.
+// Yeni dönem: 20 Aralık 2026 Pazar, 105 kg / 115 cm. Haftalar Pazar'dan Pazar'a.
 // Önceki dönemin kayıtları yedeklendi (backup.fit_*_20261210); bu tarihten önceki her şey dışarıda kalır.
-const START_DATE = '2026-12-10';
-const FIRST_MEASURE_DATE = '2026-12-17';
+const START_DATE = '2026-12-20';
+const FIRST_MEASURE_DATE = '2026-12-27';
 const FIRST_REPORT_END = shiftIsoDate(FIRST_MEASURE_DATE, -1);
-const WEEKLY_MEASURE_DAY = 4; // 0 Pazar … 4 Perşembe
-const WEEKLY_MEASURE_DAY_NAME = 'Perşembe';
+const WEEKLY_MEASURE_DAY = 0; // 0 Pazar … 6 Cumartesi
+const WEEKLY_MEASURE_DAY_NAME = 'Pazar';
 const WAIST_EVERY_WEEKS = 3; // bel ölçümü 3 haftada bir (başlangıçta alındı)
 const DEFAULT_PAST_JOURNEY = { from: 120, to: 89, when: '1,5 yıl önce' };
 const DEFAULT_START_WEIGHT = 105;
@@ -1247,7 +1247,7 @@ function getWeekRange(dateValue) {
     };
   }
 
-  // Hafta, tartı günüyle (Perşembe) açılır ve ertesi Çarşamba kapanır.
+  // Hafta, tartı günüyle (Pazar) açılır ve ertesi Cumartesi kapanır.
   const weekStart = new Date(date);
   weekStart.setDate(date.getDate() - ((date.getDay() - WEEKLY_MEASURE_DAY + 7) % 7));
 
