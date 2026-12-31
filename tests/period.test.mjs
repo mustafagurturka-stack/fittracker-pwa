@@ -1,4 +1,4 @@
-// Yeni dönem kuralları: Pazar haftası, 3 haftada bir bel, eski kayıtların dışarıda kalması.
+// Yeni dönem kuralları: Cuma haftası, 3 haftada bir bel, eski kayıtların dışarıda kalması.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -23,43 +23,43 @@ function app() {
   return code => vm.runInContext(code, ctx);
 }
 
-test('başlangıç 20 Aralık Pazar, ilk tartı 27 Aralık Pazar', () => {
+test('başlangıç 1 Ocak 2027 Cuma, ilk tartı 8 Ocak Cuma', () => {
   const run = app();
-  assert.equal(run('START_DATE'), '2026-12-20');
-  assert.equal(new Date(2026, 11, 20).getDay(), 0);
-  assert.equal(new Date(2026, 11, 27).getDay(), 0);
-  assert.equal(run('getSuggestedMeasureDate()'), '2026-12-27');
+  assert.equal(run('START_DATE'), '2027-01-01');
+  assert.equal(new Date(2027, 0, 1).getDay(), 5);
+  assert.equal(new Date(2027, 0, 8).getDay(), 5);
+  assert.equal(run('getSuggestedMeasureDate()'), '2027-01-08');
 });
 
-test('haftalar Pazar açılır, Cumartesi kapanır', () => {
+test('haftalar Cuma açılır, Perşembe kapanır', () => {
   const run = app();
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2026-12-20'))`)), { start: '2026-12-20', end: '2026-12-26' });
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2026-12-26'))`)), { start: '2026-12-20', end: '2026-12-26' });
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2026-12-27'))`)), { start: '2026-12-27', end: '2027-01-02' });
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-01'))`)), { start: '2026-12-27', end: '2027-01-02' });
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-03'))`)), { start: '2027-01-03', end: '2027-01-09' });
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-01'))`)), { start: '2027-01-01', end: '2027-01-07' });
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-07'))`)), { start: '2027-01-01', end: '2027-01-07' });
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-08'))`)), { start: '2027-01-08', end: '2027-01-14' });
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-12'))`)), { start: '2027-01-08', end: '2027-01-14' });
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(getWeekRange('2027-01-15'))`)), { start: '2027-01-15', end: '2027-01-21' });
 });
 
-test('bel ölçümü 3 haftada bir: 10 Ocak, 31 Ocak, 21 Şubat', () => {
+test('bel ölçümü 3 haftada bir: 22 Ocak, 12 Şubat, 5 Mart', () => {
   const run = app();
-  const weeks = ['2026-12-27', '2027-01-03', '2027-01-10', '2027-01-17', '2027-01-24', '2027-01-31', '2027-02-07', '2027-02-14', '2027-02-21'];
+  const weeks = ['2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29', '2027-02-05', '2027-02-12', '2027-02-19', '2027-02-26', '2027-03-05'];
   const waist = weeks.filter(d => run(`shouldTrackWaist('${d}')`));
-  assert.deepEqual(waist, ['2027-01-10', '2027-01-31', '2027-02-21']);
-  assert.equal(run(`getNextWaistDate('2026-12-27')`), '2027-01-10');
-  assert.equal(run(`getNextWaistDate('2027-01-10')`), '2027-01-31');
-  // bir gün kayık tartı (Pazartesi) aynı haftaya sayılır
-  assert.equal(run(`shouldTrackWaist('2027-01-11')`), true);
+  assert.deepEqual(waist, ['2027-01-22', '2027-02-12', '2027-03-05']);
+  assert.equal(run(`getNextWaistDate('2027-01-08')`), '2027-01-22');
+  assert.equal(run(`getNextWaistDate('2027-01-22')`), '2027-02-12');
+  // bir gün kayık tartı (Cumartesi) aynı haftaya sayılır
+  assert.equal(run(`shouldTrackWaist('2027-01-23')`), true);
 });
 
 test('önceki dönemin kayıtları ve atlamaları hesaba girmez', () => {
   const run = app();
-  run(`state.skippedMeasurements = [{ date: '2026-12-17', reason: 'eski' }];
-       state.measurements = [{ date: '2026-12-17', weight: 100.7, waist: null }];
-       state.sleep = [{ id: 'a', date: '2026-12-16', hours: 7 }];`);
+  run(`state.skippedMeasurements = [{ date: '2026-12-27', reason: 'eski' }];
+       state.measurements = [{ date: '2026-12-27', weight: 103, waist: null }];
+       state.sleep = [{ id: 'a', date: '2026-12-26', hours: 7 }];`);
   assert.equal(run('getSkippedMeasurements().length'), 0);
-  assert.equal(run('getSuggestedMeasureDate()') >= '2026-12-27', true);
-  assert.equal(run(`isTrackableActivityDate('2026-12-19')`), false);
-  assert.equal(run(`isTrackableActivityDate('2026-12-20')`), true);
+  assert.equal(run('getSuggestedMeasureDate()') >= '2027-01-08', true);
+  assert.equal(run(`isTrackableActivityDate('2026-12-31')`), false);
+  assert.equal(run(`isTrackableActivityDate('2027-01-01')`), true);
 });
 
 test('vitrin: varsayılan 120 → 89, profilde kayıtlı değer öncelikli', () => {
@@ -71,17 +71,17 @@ test('vitrin: varsayılan 120 → 89, profilde kayıtlı değer öncelikli', () 
   assert.equal(run('getPastJourney().from'), 120);
 });
 
-test('uyku: 20 Aralık gecesi ile 26 Aralık gecesi 1. haftada, 27 Aralık gecesi 2. haftada', () => {
+test('uyku: 1 Ocak gecesi ile 7 Ocak gecesi 1. haftada, 8 Ocak gecesi 2. haftada', () => {
   const run = app();
-  run(`state.sleep = ['2026-12-19','2026-12-20','2026-12-23','2026-12-26','2026-12-27'].map((d, i) => ({ id: 's' + i, date: d, hours: 7 }));`);
+  run(`state.sleep = ['2026-12-31','2027-01-01','2027-01-04','2027-01-07','2027-01-08'].map((d, i) => ({ id: 's' + i, date: d, hours: 7 }));`);
   const weeks = JSON.parse(run('JSON.stringify(getWeeklyProgressData().map(w => [w.start, w.end, w.sleep]))'));
-  assert.deepEqual(weeks, [['2026-12-20', '2026-12-26', 21], ['2026-12-27', '2027-01-02', 7]]);
+  assert.deepEqual(weeks, [['2027-01-01', '2027-01-07', 21], ['2027-01-08', '2027-01-14', 7]]);
 });
 
 test('dönemin ilk günü "dün geceki uyku" sorulmaz', () => {
   const run = app();
-  run(`today = () => '2026-12-20'; state.measurements = []; state.sleep = [];`);
+  run(`today = () => '2027-01-01'; state.measurements = []; state.sleep = [];`);
   assert.notEqual(run('getTodayFocus().kind'), 'sleep');
-  run(`today = () => '2026-12-21';`);
+  run(`today = () => '2027-01-02';`);
   assert.equal(run('getTodayFocus().kind'), 'sleep');
 });
